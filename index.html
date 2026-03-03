@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shim Thickness Calculator — Urban Monk TV</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #f5f4f2;
+      --surface:    #ffffff;
+      --surface2:   #efefed;
+      --border:     #d0cfc9;
+      --border-dark:#999890;
+      --ink:        #1a1a18;
+      --ink-mid:    #5a5a54;
+      --ink-light:  #9a9a90;
+      --red:        #c0392b;
+      --red-light:  #f9e9e7;
+      --red-dark:   #9b2d22;
+      --green:      #2e7d52;
+      --green-light:#e6f4ec;
+      --amber:      #b06c00;
+      --amber-light:#fdf3e0;
+      --steel:      #3c4a5a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Source Sans 3', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 36px 16px 60px;
+    }
+
+    .wrap { width: 100%; max-width: 580px; }
+
+    /* ── Header ── */
+    header { margin-bottom: 28px; }
+    .header-rule { height: 4px; background: var(--red); margin-bottom: 14px; }
+    .eyebrow {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(26px, 6vw, 40px);
+      font-weight: 700;
+      letter-spacing: .02em;
+      line-height: 1.05;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+    h1 em { color: var(--red); font-style: normal; }
+    .subtitle {
+      margin-top: 7px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 11px;
+      color: var(--ink-light);
+      letter-spacing: .06em;
+    }
+
+    /* ── Card ── */
+    .card { background: var(--surface); border: 1px solid var(--border); margin-bottom: 10px; }
+    .card-header {
+      background: var(--ink);
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-badge {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      color: var(--ink);
+      background: var(--red);
+      padding: 2px 8px;
+    }
+    .card-title {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .card-body { padding: 18px 16px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+    }
+    .input-wrap { position: relative; }
+    input[type=number] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom: 2px solid var(--border-dark);
+      color: var(--ink);
+      font-family: 'Source Code Pro', monospace;
+      font-size: 20px;
+      font-weight: 500;
+      padding: 10px 44px 10px 12px;
+      outline: none;
+      transition: border-color .15s, background .15s;
+      -moz-appearance: textfield;
+      border-radius: 0;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number]:focus {
+      border-color: var(--red);
+      border-bottom-color: var(--red);
+      background: #fff;
+    }
+    .unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Source Code Pro', monospace;
+      font-size: 11px;
+      color: var(--ink-light);
+      pointer-events: none;
+    }
+
+    /* ── Results card ── */
+    .results-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      transition: border-color .3s, border-width .3s;
+    }
+    .results-card.ready { border-color: var(--green); border-width: 2px; }
+    .results-card.warn  { border-color: var(--red);   border-width: 2px; }
+
+    .result-main {
+      padding: 20px 16px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-label {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+      margin-bottom: 4px;
+    }
+    .result-sublabel {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      color: var(--ink-light);
+      margin-top: 4px;
+    }
+    .result-value-wrap { display: flex; align-items: baseline; gap: 5px; flex-shrink: 0; }
+    .result-value {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 700;
+      font-size: clamp(36px, 9vw, 52px);
+      line-height: 1;
+      color: var(--ink);
+      transition: color .3s;
+    }
+    .result-value.placeholder { color: var(--border); }
+    .result-value.highlight   { color: var(--steel); }
+    .result-mm {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 13px;
+      color: var(--ink-mid);
+      padding-bottom: 4px;
+    }
+
+    /* ── Pill ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .04em;
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      color: var(--ink-mid);
+      background: transparent;
+      transition: all .3s;
+      white-space: nowrap;
+    }
+    .pill.ok   { color: var(--green); border-color: var(--green); background: var(--green-light); }
+    .pill.warn { color: var(--amber); border-color: var(--amber); background: var(--amber-light); }
+    .pill.bad  { color: var(--red);   border-color: var(--red);   background: var(--red-light); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* ── Rows ── */
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .rr-label {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .06em;
+      color: var(--ink-mid);
+      flex: 1;
+    }
+    .rr-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .rr-val {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      min-width: 72px;
+      text-align: right;
+    }
+
+    /* ── Reset ── */
+    .btn-reset {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink-mid);
+      font-family: 'Source Code Pro', monospace;
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 11px;
+      cursor: pointer;
+      transition: all .15s;
+      margin-bottom: 10px;
+    }
+    .btn-reset:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Explainer ── */
+    details { background: var(--surface); border: 1px solid var(--border); margin-bottom: 10px; }
+    summary {
+      padding: 11px 16px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-mid);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    summary::before { content: '▶'; font-size: 8px; transition: transform .2s; }
+    details[open] summary::before { transform: rotate(90deg); }
+    .explainer-body {
+      padding: 0 16px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-mid);
+      line-height: 1.75;
+    }
+    .explainer-body p { margin-top: 10px; }
+    .explainer-body strong { color: var(--ink); }
+    code {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 12px;
+      background: var(--surface2);
+      color: var(--red-dark);
+      padding: 1px 5px;
+    }
+    .example-box {
+      background: var(--surface2);
+      border-left: 3px solid var(--red);
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 11px;
+      line-height: 1.9;
+      color: var(--ink-mid);
+    }
+    .example-box .em { color: var(--steel); font-weight: 500; }
+
+    /* ── Brand strip ── */
+    .brand-strip { border-top: 3px solid var(--ink); padding-top: 10px; text-align: right; }
+    .brand-strip span {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+    }
+    .brand-strip span strong { color: var(--red); font-weight: 600; }
+
+    @media (max-width: 420px) {
+      .row-2 { grid-template-columns: 1fr; }
+      .result-main { flex-direction: column; }
+      .rr-label { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-rule"></div>
+    <div class="eyebrow">Urban Monk TV — Precision Tool</div>
+    <h1>Shim <em>Thickness</em><br>Calculator</h1>
+    <div class="subtitle">All values in millimeters (mm) · Shims in 0.05 mm increments</div>
+  </header>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="step-badge">01</span>
+      <span class="card-title">Specified Clearance Range</span>
+    </div>
+    <div class="card-body">
+      <div class="row-2">
+        <div class="field">
+          <label>Minimum Clearance</label>
+          <div class="input-wrap">
+            <input type="number" id="specMin" min="0" step="0.01" placeholder="0.10" />
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Maximum Clearance</label>
+          <div class="input-wrap">
+            <input type="number" id="specMax" min="0" step="0.01" placeholder="0.20" />
+            <span class="unit">mm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="step-badge">02</span>
+      <span class="card-title">Current Measurements</span>
+    </div>
+    <div class="card-body">
+      <div class="row-2">
+        <div class="field">
+          <label>Current Shim Thickness</label>
+          <div class="input-wrap">
+            <input type="number" id="shimCurrent" min="0" step="0.05" placeholder="2.55" />
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Measured Clearance</label>
+          <div class="input-wrap">
+            <input type="number" id="gapMeasured" min="0" step="0.01" placeholder="0.31" />
+            <span class="unit">mm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="results-card" id="resultsCard">
+    <div class="card-header">
+      <span class="step-badge" style="background:var(--border-dark)">03</span>
+      <span class="card-title">Results</span>
+    </div>
+
+    <div class="result-main">
+      <div>
+        <div class="result-label">Required New Shim</div>
+        <div class="result-sublabel" id="roundNote"></div>
+      </div>
+      <div class="result-value-wrap">
+        <div class="result-value placeholder" id="shimResult">——</div>
+        <div class="result-mm" id="shimMM"></div>
+      </div>
+    </div>
+
+    <div class="result-rows">
+      <div class="result-row">
+        <span class="rr-label">Resulting clearance (with new shim)</span>
+        <div class="rr-right">
+          <span class="rr-val" id="resultingGap">—</span>
+          <span class="pill" id="resultingPill"><span class="dot"></span>&nbsp;—</span>
+        </div>
+      </div>
+      <div class="result-row">
+        <span class="rr-label">Current clearance status</span>
+        <div class="rr-right">
+          <span class="rr-val" id="currentGapVal">—</span>
+          <span class="pill" id="currentPill"><span class="dot"></span>&nbsp;—</span>
+        </div>
+      </div>
+      <div class="result-row">
+        <span class="rr-label">Ideal shim (unrounded midpoint target)</span>
+        <div class="rr-right">
+          <span class="rr-val" id="idealShim">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="resetAll()">↺ &nbsp; Reset All Fields</button>
+
+  <details>
+    <summary>How It Works</summary>
+    <div class="explainer-body">
+      <p>The calculator targets the <strong>midpoint</strong> of your specified clearance range, then rounds the required shim to the nearest available <strong>0.05 mm increment</strong>.</p>
+      <p>
+        <strong>Formulas:</strong><br>
+        <code>Target Gap = (Spec Min + Spec Max) ÷ 2</code><br>
+        <code>Ideal Shim = Current Shim + Measured Gap − Target Gap</code><br>
+        <code>Required Shim = ROUND(Ideal ÷ 0.05) × 0.05</code>
+      </p>
+      <p><strong>Near-minimum flag:</strong> If the current clearance is within spec but within 0.02 mm of the minimum, the status shows <em>"In Spec — Near Minimum"</em> as a caution that the clearance is close to the lower boundary.</p>
+      <div class="example-box">
+        Spec: 0.10 – 0.20 mm &nbsp;→&nbsp; <span class="em">target 0.15 mm</span><br>
+        Current shim: 2.55 mm &nbsp;|&nbsp; Measured gap: 0.31 mm<br>
+        Ideal = 2.55 + 0.31 − 0.15 = <span class="em">2.71 mm</span><br>
+        Rounded to nearest 0.05 = <span class="em">2.70 mm</span><br>
+        Resulting gap = 0.31 − (2.70 − 2.55) = <span class="em">0.16 mm ✔</span>
+      </div>
+    </div>
+  </details>
+
+  <div class="brand-strip">
+    <span>Tool by <strong>Urban Monk TV</strong></span>
+  </div>
+
+</div>
+
+<script>
+  const NEAR_MIN_THRESHOLD = 0.02;
+  const ids = ['specMin','specMax','shimCurrent','gapMeasured'];
+  ids.forEach(id => document.getElementById(id).addEventListener('input', calculate));
+
+  function fmt(n, dec) {
+    return isNaN(n) ? '—' : n.toFixed(dec ?? 3) + ' mm';
+  }
+
+  function roundTo05(n) {
+    return Math.round(n / 0.05) * 0.05;
+  }
+
+  function setPill(el, text, type) {
+    el.className = 'pill ' + (type || '');
+    el.innerHTML = '<span class="dot"></span>&nbsp;' + text;
+  }
+
+  function calculate() {
+    const specMin     = parseFloat(document.getElementById('specMin').value);
+    const specMax     = parseFloat(document.getElementById('specMax').value);
+    const shimCurrent = parseFloat(document.getElementById('shimCurrent').value);
+    const gapMeasured = parseFloat(document.getElementById('gapMeasured').value);
+
+    const card           = document.getElementById('resultsCard');
+    const shimResultEl   = document.getElementById('shimResult');
+    const shimMMEl       = document.getElementById('shimMM');
+    const roundNoteEl    = document.getElementById('roundNote');
+    const resultingGapEl = document.getElementById('resultingGap');
+    const resultingPill  = document.getElementById('resultingPill');
+    const currentGapEl   = document.getElementById('currentGapVal');
+    const currentPill    = document.getElementById('currentPill');
+    const idealShimEl    = document.getElementById('idealShim');
+
+    const allFilled = [specMin, specMax, shimCurrent, gapMeasured].every(v => !isNaN(v));
+
+    if (!allFilled) {
+      shimResultEl.textContent   = '——';
+      shimResultEl.className     = 'result-value placeholder';
+      shimMMEl.textContent       = '';
+      roundNoteEl.textContent    = '';
+      resultingGapEl.textContent = '—';
+      currentGapEl.textContent   = '—';
+      idealShimEl.textContent    = '—';
+      setPill(resultingPill, '—', '');
+      setPill(currentPill,   '—', '');
+      card.className = 'results-card';
+      return;
+    }
+
+    const target    = (specMin + specMax) / 2;
+    const ideal     = shimCurrent + gapMeasured - target;
+    const rounded   = roundTo05(ideal);
+    const resulting = parseFloat((gapMeasured - (rounded - shimCurrent)).toFixed(6));
+    const inSpec    = resulting >= specMin && resulting <= specMax;
+
+    // Current clearance logic with near-minimum detection
+    const curInSpec = gapMeasured >= specMin && gapMeasured <= specMax;
+    const nearMin   = curInSpec && (gapMeasured - specMin) <= NEAR_MIN_THRESHOLD;
+
+    // Main result
+    shimResultEl.textContent = rounded.toFixed(2);
+    shimResultEl.className   = 'result-value highlight';
+    shimMMEl.textContent     = 'mm';
+
+    const diff = Math.abs(ideal - rounded);
+    roundNoteEl.textContent = diff < 0.0001
+      ? 'Exact — no rounding needed'
+      : 'Rounded from ' + ideal.toFixed(3) + ' mm';
+
+    // Resulting gap
+    resultingGapEl.textContent = fmt(resulting);
+    setPill(resultingPill, inSpec ? 'In Spec' : 'Out of Spec', inSpec ? 'ok' : 'bad');
+
+    // Current clearance
+    currentGapEl.textContent = fmt(gapMeasured);
+    if (!curInSpec) {
+      setPill(currentPill, 'Adjustment Needed', 'bad');
+    } else if (nearMin) {
+      setPill(currentPill, 'In Spec — Near Minimum', 'warn');
+    } else {
+      setPill(currentPill, 'Already in Spec', 'ok');
+    }
+
+    // Ideal
+    idealShimEl.textContent = fmt(ideal);
+
+    // Card border color
+    card.className = 'results-card ' + (inSpec ? 'ready' : 'warn');
+  }
+
+  function resetAll() {
+    ids.forEach(id => { document.getElementById(id).value = ''; });
+    calculate();
+  }
+</script>
+</body>
+</html>
